@@ -14,6 +14,24 @@ jobs:
     steps:
       - name: Checkout sources
         uses: actions/checkout@v4
+      - name: Extract Perly project sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/perly-archive
+          unzip -q Perly-Perly-Build-Setup.zip -d /tmp/perly-archive
+          echo 'Archive file listing:'
+          find /tmp/perly-archive -maxdepth 6 -type f | sort | head -200
+          MANIFEST="$(find /tmp/perly-archive -type f -path '*/src/main/resources/fabric.mod.json' -print -quit)"
+          if [ -z "$MANIFEST" ]; then
+            echo 'ERROR: fabric.mod.json was not found inside the uploaded ZIP.'
+            echo 'The ZIP does not appear to contain a complete Fabric mod source project.'
+            exit 1
+          fi
+          PROJECT_ROOT="${MANIFEST%/src/main/resources/fabric.mod.json}"
+          echo "Using project source directory: $PROJECT_ROOT"
+          rm -rf src
+          cp -a "$PROJECT_ROOT/src" ./src
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
